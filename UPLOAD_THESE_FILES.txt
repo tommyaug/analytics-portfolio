@@ -1,0 +1,12 @@
+Upload ALL files in this folder to the ROOT of your existing GitHub repository tommyaug/analytics-portfolio.
+
+GitHub should show these as updates/replacements for:
+- README.md
+- index.html
+- credit-risk.html
+- retail-sql.html
+- xavier-basketball-attendance.html
+
+It should show ACADEMIC_PROVENANCE.md as one new file.
+
+Then commit the changes. No other existing repository files need to be deleted or moved.
