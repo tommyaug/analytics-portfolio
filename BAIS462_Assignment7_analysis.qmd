@@ -1,0 +1,287 @@
+---
+title: "What Player Types Are Driving the NBA's Three-Point Growth?"
+subtitle: "BAIS 462 Assignment 7: Ethical Web Scraping"
+author: "Tommy Aug"
+format:
+  html:
+    code-tools: true
+    embed-resources: true
+execute:
+  warning: false
+  message: false
+  echo: true
+---
+
+# Introduction
+
+Three-point shooting has changed how NBA teams build rosters, evaluate players, and design offenses. A useful analytics question is not just whether three-point attempts have increased, but which player types are driving that increase and whether the added volume has been matched by better efficiency.
+
+This report asks:
+
+What player types are responsible for the NBA's increase in three-point attempts, and has the increase in volume been matched by better shooting efficiency?
+
+This topic is interesting because NBA teams now value spacing at nearly every position. The analysis separates players by position so the report can show whether three-point growth is concentrated among traditional guard shooters or spread across forwards and centers as well. That makes the project more useful than simply showing that the league is taking more threes.
+
+# Data and Method
+
+The data for this project was collected from Basketball-Reference NBA per-game player statistics pages for the 2015 through 2025 seasons. Each season page contains an HTML table of player per-game statistics. I scraped the same table structure across multiple season pages using a function and loop in a separate `.R` script.
+
+The final dataset includes player-season observations with variables such as player name, position, age, team, games played, minutes per game, field goal attempts, three-point attempts, three-point percentage, points per game, season, and source URL.
+
+The scraped data was saved as a static CSV file and then imported into this Quarto report. This makes the report cleaner and avoids repeatedly requesting the same pages.
+
+Source: [Basketball-Reference NBA Per-Game Player Statistics](https://www.basketball-reference.com/leagues/)
+
+# Setup
+
+```{r}
+library(tidyverse)
+```
+
+# Import Static Dataset
+
+```{r}
+data_url <- "https://myxavier-my.sharepoint.com/:x:/g/personal/augt_xavier_edu/IQBautRyLm1BRoQIgkU4cD3aAcoMwKtEcyYygWBw5GPxYo8?e=zPttoa&download=1"
+
+nba_stats <- 
+  read_csv(data_url)
+```
+
+# Inspect the Data
+
+```{r}
+names(nba_stats)
+glimpse(nba_stats)
+nrow(nba_stats)
+ncol(nba_stats)
+```
+
+# Data Cleaning
+
+Some players with very small roles can create misleading shooting statistics. For example, a player who attempts very few threes may have an extreme three-point percentage. To make the analysis more meaningful, I filtered to players with at least 20 games played and at least 10 minutes per game.
+
+```{r}
+analysis_data <- 
+  nba_stats %>%
+  mutate(
+    season = as.numeric(season),
+    age = as.numeric(age),
+    games = as.numeric(games),
+    minutes = as.numeric(minutes),
+    fga = as.numeric(fga),
+    three_pa = as.numeric(three_pa),
+    three_pct = as.numeric(three_pct),
+    pts = as.numeric(pts),
+    primary_pos = as.factor(primary_pos)
+  ) %>%
+  filter(
+    games >= 20,
+    minutes >= 10,
+    !is.na(three_pa)
+  )
+```
+
+```{r}
+analysis_data %>%
+  summarise(
+    rows = n(),
+    players = n_distinct(player),
+    seasons = n_distinct(season),
+    avg_3pa = mean(three_pa, na.rm = TRUE),
+    avg_3p_pct = mean(three_pct, na.rm = TRUE)
+  )
+```
+
+# Analysis 1: League-Wide Three-Point Trend by Season
+
+The first step is to measure whether three-point attempts increased over time.
+
+```{r}
+season_summary <- 
+  analysis_data %>%
+  group_by(season) %>%
+  summarise(
+    avg_3pa = mean(three_pa, na.rm = TRUE),
+    median_3pa = median(three_pa, na.rm = TRUE),
+    avg_3p_pct = mean(three_pct, na.rm = TRUE),
+    players = n()
+  ) %>%
+  arrange(season)
+
+season_summary
+```
+
+```{r}
+season_summary %>%
+  ggplot(aes(x = season, y = avg_3pa)) +
+  geom_line() +
+  geom_point() +
+  labs(
+    title = "Average Three-Point Attempts Per Game by Season",
+    x = "Season",
+    y = "Average 3PA Per Game"
+  )
+```
+
+The table and chart show a clear increase in three-point volume. Average three-point attempts rose from 2.17 per game in 2015 to 3.59 per game in 2025, and the median increased from 1.9 to 3.3 attempts per game. This supports the idea that three-point shooting became a larger part of the average NBA player's role.
+
+# Analysis 2: Did Efficiency Rise With Volume?
+
+The next question is whether the league became more efficient as volume increased. More attempts are not automatically better because added volume can come with lower-quality shot attempts.
+
+```{r}
+season_summary_long <- 
+  season_summary %>%
+  select(season, avg_3pa, avg_3p_pct) %>%
+  pivot_longer(
+    cols = c(avg_3pa, avg_3p_pct),
+    names_to = "metric",
+    values_to = "value"
+  )
+
+season_summary_long %>%
+  ggplot(aes(x = season, y = value)) +
+  geom_line() +
+  geom_point() +
+  facet_wrap(~ metric, scales = "free_y") +
+  labs(
+    title = "Three-Point Volume and Efficiency Over Time",
+    x = "Season",
+    y = "Value"
+  )
+```
+
+This visualization shows that three-point volume increased more sharply than three-point percentage. Average three-point attempts rose from 2.17 in 2015 to 3.59 in 2025, while average three-point percentage moved from .299 to .334. This suggests the league's change is mainly about shot selection, spacing, and offensive style rather than only improved shooting accuracy.
+
+# Analysis 3: Which Positions Are Driving the Increase?
+
+This analysis compares three-point attempts by position over time.
+
+```{r}
+position_summary <- 
+  analysis_data %>%
+  group_by(season, primary_pos) %>%
+  summarise(
+    avg_3pa = mean(three_pa, na.rm = TRUE),
+    avg_3p_pct = mean(three_pct, na.rm = TRUE),
+    players = n(),
+    .groups = "drop"
+  ) %>%
+  filter(primary_pos %in% c("PG", "SG", "SF", "PF", "C"))
+
+position_summary
+```
+
+```{r}
+position_summary %>%
+  ggplot(aes(x = season, y = avg_3pa, color = primary_pos)) +
+  geom_line() +
+  geom_point() +
+  labs(
+    title = "Average Three-Point Attempts by Position",
+    x = "Season",
+    y = "Average 3PA Per Game",
+    color = "Position"
+  )
+```
+
+This chart identifies which positions are connected to the increase in three-point attempts. Guards remain high-volume shooters, but the position trends also show how forwards and centers fit into the league's spacing shift. The position breakdown helps show that modern three-point growth is about changing player roles, not only traditional guard shooting.
+
+# Analysis 4: Relationship Between Volume and Efficiency
+
+This scatterplot shows the relationship between a player's three-point volume and three-point percentage.
+
+```{r}
+analysis_data %>%
+  filter(!is.na(three_pct)) %>%
+  ggplot(aes(x = three_pa, y = three_pct)) +
+  geom_point(alpha = 0.35) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(
+    title = "Relationship Between Three-Point Volume and Efficiency",
+    x = "Three-Point Attempts Per Game",
+    y = "Three-Point Percentage"
+  )
+```
+
+This chart compares three-point volume and three-point accuracy at the player level. The trend line gives a quick visual summary of the relationship between attempts and percentage. In this dataset, the scatterplot is useful because it shows that higher three-point volume does not automatically translate into better shooting accuracy for every player.
+
+# Analysis 5: Is the Growth Coming From Stars or From More Players?
+
+One possible explanation is that the league-wide increase is driven only by superstar shooters. Another possibility is that more regular rotation players are taking more threes. This table counts how many players reached different three-point attempt thresholds by season.
+
+```{r}
+shooter_counts <- 
+  analysis_data %>%
+  group_by(season) %>%
+  summarise(
+    players_5plus_3pa = sum(three_pa >= 5, na.rm = TRUE),
+    players_7plus_3pa = sum(three_pa >= 7, na.rm = TRUE),
+    players_10plus_3pa = sum(three_pa >= 10, na.rm = TRUE),
+    total_players = n()
+  )
+
+shooter_counts
+```
+
+```{r}
+shooter_counts %>%
+  select(season, players_5plus_3pa, players_7plus_3pa, players_10plus_3pa) %>%
+  pivot_longer(
+    cols = -season,
+    names_to = "threshold",
+    values_to = "players"
+  ) %>%
+  ggplot(aes(x = season, y = players, color = threshold)) +
+  geom_line() +
+  geom_point() +
+  labs(
+    title = "Number of High-Volume Three-Point Shooters by Season",
+    x = "Season",
+    y = "Number of Players",
+    color = "Threshold"
+  )
+```
+
+The number of high-volume shooters increased substantially across the period. Players attempting at least five threes per game increased from 38 in 2015 to 111 in 2025, while players attempting at least seven threes per game increased from 4 to 37. This shows that the trend is not only explained by a few outlier stars; more rotation players are being expected to take threes.
+
+# Analysis 6: Three-Point Attempts by Position in the Most Recent Season
+
+This boxplot compares three-point attempt distribution by position in the most recent season.
+
+```{r}
+most_recent_season <- max(analysis_data$season, na.rm = TRUE)
+
+analysis_data %>%
+  filter(
+    season == most_recent_season,
+    primary_pos %in% c("PG", "SG", "SF", "PF", "C")
+  ) %>%
+  ggplot(aes(x = primary_pos, y = three_pa)) +
+  geom_boxplot() +
+  labs(
+    title = paste("Three-Point Attempts by Position in", most_recent_season),
+    x = "Position",
+    y = "Three-Point Attempts Per Game"
+  )
+```
+
+This chart shows how three-point volume is distributed across positions in the most recent season. The boxplot makes it easier to compare guards, wings, forwards, and centers in the same year. The spread across positions supports the idea that three-point shooting has become part of more player roles in the modern NBA.
+
+# Conclusion
+
+This analysis shows how NBA three-point shooting changed from 2015 to 2025 and identifies which player types are connected to the increase in three-point volume. The most important evidence comes from comparing three-point attempts by position and counting how many players reached high-volume shooting thresholds each season.
+
+The results show that the NBA's three-point growth is best understood as a league-wide change in player roles. Modern teams are not only relying on traditional guard shooters. They are asking more players across more positions to create spacing.
+
+The efficiency results are also important. Three-point percentage did not rise as much as three-point attempts, so the increase in volume appears to reflect strategic changes in shot selection more than a simple improvement in shooting ability. Overall, the project suggests that the NBA's three-point boom is about both roster construction and offensive philosophy.
+
+# Source Attribution
+
+Data was scraped from Basketball-Reference NBA per-game player statistics pages for the 2015 through 2025 seasons.
+
+Source homepage: [Basketball-Reference](https://www.basketball-reference.com/)
+
+Specific page pattern used:
+
+`https://www.basketball-reference.com/leagues/NBA_YEAR_per_game.html`

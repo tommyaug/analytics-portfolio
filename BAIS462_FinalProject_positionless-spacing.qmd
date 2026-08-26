@@ -1,0 +1,456 @@
+---
+title: "Positionless Spacing: How the NBA's Three-Point Growth Changed Player Roles"
+subtitle: "BAIS 462 Final Project"
+author: "Tommy Aug"
+format:
+  html:
+    code-tools: true
+    embed-resources: true
+execute:
+  warning: false
+  message: false
+  echo: true
+---
+
+# Introduction
+
+As a basketball fan and business analytics student, I am interested in how data can explain the way the NBA changes over time. One of the biggest changes in modern basketball is the growth of three-point shooting. The league is not only taking more threes, but also asking different kinds of players to become floor spacers.
+
+This project asks:
+
+How has NBA three-point shooting changed from 2015 to 2025, and what player types are driving the change?
+
+This question matters because it connects directly to roster construction and player evaluation. Teams do not only need to know that the league is taking more threes. They also need to understand whether the trend is concentrated among guards or whether it has spread to forwards, centers, and more regular rotation players. That distinction changes how teams value prospects, role players, and big men.
+
+# Data and Research Design
+
+This project uses two related datasets from Basketball-Reference.
+
+The primary dataset is a player-level dataset of NBA per-game statistics from the 2015 through 2025 seasons. It includes player name, position, age, team, games played, minutes per game, field goal attempts, three-point attempts, three-point percentage, points per game, season, and source URL.
+
+The secondary dataset is a team-level dataset of NBA per-game statistics from the same seasons. This secondary source is used to compare player-level three-point trends to team-level offensive trends.
+
+Both datasets were collected using HTML scraping tools in separate R scripts and then saved as static CSV files. The final report imports the static CSV files rather than scraping Basketball-Reference live.
+
+## Dataset Links
+
+The player data is hosted from the Assignment 7 dataset.
+
+```{r}
+library(tidyverse)
+
+player_data_url <- "https://myxavier-my.sharepoint.com/:x:/g/personal/augt_xavier_edu/IQBautRyLm1BRoQIgkU4cD3aAcoMwKtEcyYygWBw5GPxYo8?e=zPttoa&download=1"
+
+team_data_url <- "https://myxavier-my.sharepoint.com/:x:/g/personal/augt_xavier_edu/IQA556z4MxpCRJzwDSrp7QARAVtCKj67kcy0MGB7eBdcjIk?e=7GgceK&download=1"
+
+player_stats <- 
+  read_csv(player_data_url)
+
+team_stats <- 
+  read_csv(team_data_url)
+```
+
+# Inspecting the Data
+
+```{r}
+names(player_stats)
+names(team_stats)
+
+glimpse(player_stats)
+glimpse(team_stats)
+
+nrow(player_stats)
+ncol(player_stats)
+
+nrow(team_stats)
+ncol(team_stats)
+```
+
+# Data Dictionary
+
+## Primary Dataset: Player-Level Statistics
+
+| Variable | Meaning |
+|---|---|
+| `season` | NBA season endpoint year |
+| `player` | player name |
+| `pos` | listed position |
+| `age` | player age |
+| `team` | team abbreviation |
+| `games` | games played |
+| `minutes` | minutes per game |
+| `fga` | field goal attempts per game |
+| `three_pa` | three-point attempts per game |
+| `three_pct` | three-point percentage |
+| `pts` | points per game |
+| `source_url` | Basketball-Reference source URL |
+| `primary_pos` | simplified position extracted from `pos` |
+
+## Secondary Dataset: Team-Level Statistics
+
+| Variable | Meaning |
+|---|---|
+| `season` | NBA season endpoint year |
+| `team` | team name |
+| `games` | games played |
+| `team_fg` | team field goals per game |
+| `team_fga` | team field goal attempts per game |
+| `team_fg_pct` | team field goal percentage |
+| `team_three_p` | team made threes per game |
+| `team_three_pa` | team three-point attempts per game |
+| `team_three_pct` | team three-point percentage |
+| `team_pts` | team points per game |
+| `source_url` | Basketball-Reference source URL |
+
+# Cleaning and Preparation
+
+The player data includes some low-minute players. A player who only appears in a few games or plays very few minutes can create misleading percentage results. To focus on players with meaningful roles, I filtered to players with at least 20 games played and at least 10 minutes per game.
+
+```{r}
+player_analysis <- 
+  player_stats %>%
+  mutate(
+    season = as.numeric(season),
+    age = as.numeric(age),
+    games = as.numeric(games),
+    minutes = as.numeric(minutes),
+    fga = as.numeric(fga),
+    three_pa = as.numeric(three_pa),
+    three_pct = as.numeric(three_pct),
+    pts = as.numeric(pts),
+    primary_pos = as.factor(primary_pos)
+  ) %>%
+  filter(
+    games >= 20,
+    minutes >= 10,
+    !is.na(three_pa)
+  )
+
+team_analysis <- 
+  team_stats %>%
+  mutate(
+    team = str_remove(team, "\\*$"),
+    season = as.numeric(season),
+    games = as.numeric(games),
+    team_three_pa = as.numeric(team_three_pa),
+    team_three_pct = as.numeric(team_three_pct),
+    team_pts = as.numeric(team_pts)
+  ) %>%
+  filter(
+    !str_detect(team, "League Average"),
+    !is.na(team_three_pa)
+  )
+```
+
+# Summary Statistics
+
+```{r}
+player_summary_stats <- 
+  player_analysis %>%
+  summarise(
+    rows = n(),
+    players = n_distinct(player),
+    seasons = n_distinct(season),
+    avg_3pa = mean(three_pa, na.rm = TRUE),
+    median_3pa = median(three_pa, na.rm = TRUE),
+    avg_3p_pct = mean(three_pct, na.rm = TRUE),
+    avg_pts = mean(pts, na.rm = TRUE)
+  )
+
+player_summary_stats
+```
+
+```{r}
+team_summary_stats <- 
+  team_analysis %>%
+  summarise(
+    rows = n(),
+    teams = n_distinct(team),
+    seasons = n_distinct(season),
+    avg_team_3pa = mean(team_three_pa, na.rm = TRUE),
+    avg_team_3p_pct = mean(team_three_pct, na.rm = TRUE),
+    avg_team_pts = mean(team_pts, na.rm = TRUE)
+  )
+
+team_summary_stats
+```
+
+The player dataset provides the individual view of how roles changed. The team dataset provides the strategic view of how team offenses changed. Looking at both levels makes the analysis more complete than only studying individual players.
+
+# Descriptive Analysis 1: Player Three-Point Volume Over Time
+
+The first question is whether the average NBA player's role became more three-point oriented.
+
+```{r}
+player_season_summary <- 
+  player_analysis %>%
+  group_by(season) %>%
+  summarise(
+    avg_player_3pa = mean(three_pa, na.rm = TRUE),
+    median_player_3pa = median(three_pa, na.rm = TRUE),
+    avg_player_3p_pct = mean(three_pct, na.rm = TRUE),
+    players = n()
+  ) %>%
+  arrange(season)
+
+player_season_summary
+```
+
+```{r}
+player_season_summary %>%
+  ggplot(aes(x = season, y = avg_player_3pa)) +
+  geom_line() +
+  geom_point() +
+  labs(
+    title = "Average Player Three-Point Attempts Per Game by Season",
+    x = "Season",
+    y = "Average Player 3PA Per Game"
+  )
+```
+
+Average player three-point attempts increased across the period. This supports the idea that the average NBA player's offensive role became more three-point oriented.
+
+# Descriptive Analysis 2: Player Three-Point Efficiency Over Time
+
+The next question is whether the increase in attempts came with a similar improvement in shooting percentage.
+
+```{r}
+player_season_summary %>%
+  ggplot(aes(x = season, y = avg_player_3p_pct)) +
+  geom_line() +
+  geom_point() +
+  labs(
+    title = "Average Player Three-Point Percentage by Season",
+    x = "Season",
+    y = "Average Player 3P%"
+  )
+```
+
+This chart separates volume from efficiency. The league increased attempts faster than shooting percentage improved, so this visual frames the three-point boom mainly as a change in shot selection, spacing, and offensive strategy.
+
+# Descriptive Analysis 3: Position Trends
+
+Three-point shooting used to be associated mostly with guards and wings. This section checks whether the growth is also visible among forwards and centers.
+
+```{r}
+position_summary <- 
+  player_analysis %>%
+  group_by(season, primary_pos) %>%
+  summarise(
+    avg_3pa = mean(three_pa, na.rm = TRUE),
+    avg_3p_pct = mean(three_pct, na.rm = TRUE),
+    players = n(),
+    .groups = "drop"
+  ) %>%
+  filter(primary_pos %in% c("PG", "SG", "SF", "PF", "C"))
+
+position_summary
+```
+
+```{r}
+position_summary %>%
+  ggplot(aes(x = season, y = avg_3pa, color = primary_pos)) +
+  geom_line() +
+  geom_point() +
+  labs(
+    title = "Average Three-Point Attempts by Position",
+    x = "Season",
+    y = "Average 3PA Per Game",
+    color = "Position"
+  )
+```
+
+The position trend is the most important part of the project. It shows that three-point growth is broader than a guard-only trend and connects the increase to changes in how NBA positions function.
+
+# Descriptive Analysis 4: High-Volume Shooters
+
+The league can increase average three-point attempts because a few stars take a lot more threes or because more players across the league take more threes. This table and chart focus on the second possibility.
+
+```{r}
+shooter_counts <- 
+  player_analysis %>%
+  group_by(season) %>%
+  summarise(
+    players_5plus_3pa = sum(three_pa >= 5, na.rm = TRUE),
+    players_7plus_3pa = sum(three_pa >= 7, na.rm = TRUE),
+    players_10plus_3pa = sum(three_pa >= 10, na.rm = TRUE),
+    total_players = n()
+  )
+
+shooter_counts
+```
+
+```{r}
+shooter_counts %>%
+  select(season, players_5plus_3pa, players_7plus_3pa, players_10plus_3pa) %>%
+  pivot_longer(
+    cols = -season,
+    names_to = "threshold",
+    values_to = "players"
+  ) %>%
+  ggplot(aes(x = season, y = players, color = threshold)) +
+  geom_line() +
+  geom_point() +
+  labs(
+    title = "Number of High-Volume Three-Point Shooters by Season",
+    x = "Season",
+    y = "Number of Players",
+    color = "Threshold"
+  )
+```
+
+This analysis shows that the three-point boom is not only about a few star shooters. More players reached meaningful three-point volume thresholds over time.
+
+# Descriptive Analysis 5: Volume and Efficiency Relationship
+
+```{r}
+player_analysis %>%
+  filter(!is.na(three_pct)) %>%
+  ggplot(aes(x = three_pa, y = three_pct)) +
+  geom_point(alpha = 0.35) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(
+    title = "Relationship Between Three-Point Volume and Efficiency",
+    x = "Three-Point Attempts Per Game",
+    y = "Three-Point Percentage"
+  )
+```
+
+The scatterplot compares three-point volume and accuracy at the player level. This helps show that high volume and high efficiency are related but not identical skills.
+
+# Descriptive Analysis 6: Most Recent Season by Position
+
+```{r}
+most_recent_season <- max(player_analysis$season, na.rm = TRUE)
+
+player_analysis %>%
+  filter(
+    season == most_recent_season,
+    primary_pos %in% c("PG", "SG", "SF", "PF", "C")
+  ) %>%
+  ggplot(aes(x = primary_pos, y = three_pa)) +
+  geom_boxplot() +
+  labs(
+    title = paste("Three-Point Attempts by Position in", most_recent_season),
+    x = "Position",
+    y = "Three-Point Attempts Per Game"
+  )
+```
+
+The boxplot shows how three-point volume is distributed across positions in the most recent season. It gives a snapshot of the modern NBA's position landscape.
+
+# Secondary Data Source: Team-Level Trends
+
+The final project requires a secondary data source. I collected team-level per-game statistics from Basketball-Reference for the same seasons. This gives team context for the player-level findings.
+
+```{r}
+team_season_summary <- 
+  team_analysis %>%
+  group_by(season) %>%
+  summarise(
+    avg_team_3pa = mean(team_three_pa, na.rm = TRUE),
+    avg_team_3p_pct = mean(team_three_pct, na.rm = TRUE),
+    avg_team_pts = mean(team_pts, na.rm = TRUE),
+    teams = n()
+  ) %>%
+  arrange(season)
+
+team_season_summary
+```
+
+```{r}
+team_season_summary %>%
+  ggplot(aes(x = season, y = avg_team_3pa)) +
+  geom_line() +
+  geom_point() +
+  labs(
+    title = "Average Team Three-Point Attempts Per Game by Season",
+    x = "Season",
+    y = "Average Team 3PA Per Game"
+  )
+```
+
+Team-level three-point attempts increased over the same period, which supports the idea that individual player role changes and team offensive strategy changed together.
+
+# Comparing Primary and Secondary Data
+
+To compare player-level and team-level data on the same scale, I indexed each series to 100 in the first season. Indexing allows the growth rates to be compared even though raw player attempts and raw team attempts are on different scales.
+
+```{r}
+comparison_summary <- 
+  player_season_summary %>%
+  select(season, avg_player_3pa) %>%
+  left_join(
+    team_season_summary %>%
+      select(season, avg_team_3pa),
+    by = "season"
+  ) %>%
+  arrange(season) %>%
+  mutate(
+    player_3pa_index = avg_player_3pa / first(avg_player_3pa) * 100,
+    team_3pa_index = avg_team_3pa / first(avg_team_3pa) * 100
+  )
+
+comparison_summary
+```
+
+```{r}
+comparison_summary %>%
+  select(season, player_3pa_index, team_3pa_index) %>%
+  pivot_longer(
+    cols = -season,
+    names_to = "series",
+    values_to = "index_value"
+  ) %>%
+  ggplot(aes(x = season, y = index_value, color = series)) +
+  geom_line() +
+  geom_point() +
+  labs(
+    title = "Indexed Growth in Player and Team Three-Point Attempts",
+    subtitle = "2015 set equal to 100",
+    x = "Season",
+    y = "Indexed 3PA",
+    color = "Series"
+  )
+```
+
+The indexed comparison connects the two datasets. Team three-point attempts and player three-point attempts rise together, which supports the idea that individual role changes and team strategy changes are part of the same league-wide trend.
+
+```{r}
+comparison_summary %>%
+  summarise(
+    correlation_player_team_3pa = cor(avg_player_3pa, avg_team_3pa)
+  )
+```
+
+# Recommendations and Takeaways
+
+The analysis suggests that NBA three-point growth is not only about stars taking more difficult shots. It is also about more players across more roles being asked to shoot from outside. This matters for player evaluation because shooting volume and spacing ability are now important across more positions.
+
+The main takeaways are:
+
+1. Average player three-point attempts increased from 2015 to 2025.
+2. Three-point efficiency did not increase as sharply as three-point volume.
+3. Position trends show that the change is connected to broader role changes.
+4. The number of high-volume shooters increased substantially.
+5. Team-level three-point growth supports the player-level trend.
+
+For teams, this means player development and roster construction should continue to value shooting across multiple positions. For analysts, it also means player evaluation should consider both three-point volume and efficiency rather than relying only on shooting percentage.
+
+# Closing Thoughts
+
+This project reflects the type of basketball analytics question I enjoy: a question that starts with something fans can see on the court and then uses data to explain how the game is changing. The NBA's three-point growth is not just a shooting trend. It is a role-change trend, a roster-construction trend, and a strategy trend.
+
+# Source Attribution
+
+Primary and secondary data were scraped from Basketball-Reference.
+
+Source homepage: [Basketball-Reference](https://www.basketball-reference.com/)
+
+Player per-game page pattern:
+
+`https://www.basketball-reference.com/leagues/NBA_YEAR_per_game.html`
+
+Team per-game page pattern:
+
+`https://www.basketball-reference.com/leagues/NBA_YEAR.html`
