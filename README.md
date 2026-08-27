@@ -23,7 +23,7 @@ Course-provided raw Xavier attendance/ticket data are not redistributed. Instruc
 
 ## Source files
 
-Portfolio-safe source artifacts are stored at the repository root because GitHub's web upload flattened the original folder structure. The filenames identify the course and assignment, for example:
+Portfolio-safe source artifacts are named by course and assignment for easy reference. The filenames identify the course and assignment, for example:
 
 - `BAIS329_Assignment4_credit-risk-logistic-regression.R`
 - `BAIS329_Assignment5_credit-risk-decision-trees.R`
