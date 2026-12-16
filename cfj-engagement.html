@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CFJ Student Engagement Analysis | Tommy Aug</title>
+<meta name="description" content="Aggregate-only Tableau case study of student engagement for Xavier University's Center for Faith and Justice, Fall 2018–Spring 2022.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="project-hero"><div class="wrap">
+<p><a style="color:#dbeaf5" href="index.html">← Portfolio</a></p>
+<h1>CFJ Student Engagement Analysis (2018–2022)</h1>
+<p>Client-focused academic analytics project using Tableau to understand student reach, service participation, and opportunities for more targeted engagement.</p>
+<div class="tags"><span class="tag">Tableau</span><span class="tag">Data Visualization</span><span class="tag">KPIs</span><span class="tag">Client-Focused Analytics</span><span class="tag">Data Privacy</span></div>
+</div></div>
+<main><section><div class="wrap prose">
+<h2>Academic Context &amp; Contribution</h2>
+<p>This was a <strong>BAIS 389 Data Visualization team project</strong> completed in Fall 2026 for Xavier University's Center for Faith and Justice (CFJ), with Grace Richards and Eoin McGurran. Our team used university-provided data and CFJ's service-tier framework to examine participation and communicate findings through Tableau dashboards. I subsequently rebuilt the public-facing version using aggregate-only data sources and adapted the dashboard layouts, navigation, tooltips, and explanatory notes for public viewing.</p>
+<div class="notice"><strong>Data provenance and privacy:</strong> Data originated from Xavier University Institutional Research and the Center for Faith and Justice. This public case study and its Tableau dashboards contain aggregate results only. The original student-level records, course-provided source files, and original team workbook are not redistributed.</div>
+<h2>Business Question</h2>
+<p>Which student groups have lower recorded CFJ participation, how are students engaging in service, and where could CFJ focus outreach or evaluate its service pathways?</p>
+<h2>Data &amp; Preparation</h2>
+<p>The analysis follows the Fall 2018 entering cohort of <strong>1,399 unique students</strong> through Spring 2022 (eight semesters). The public workbook uses six separate aggregate data sources covering overall reach, college, gender, service-tier totals, service frequency, and tier overlap.</p>
+<div class="metrics"><div class="metric"><strong>1,399</strong><span>unique students in the cohort</span></div><div class="metric"><strong>411</strong><span>students with recorded CFJ participation</span></div><div class="metric"><strong>29.4%</strong><span>overall recorded participation rate</span></div></div>
+<h2>Analysis &amp; Dashboard Design</h2>
+<ul class="tight">
+<li>Calculated overall and group-specific reach using unique-student denominators rather than counting student-semester records as distinct people.</li>
+<li>Compared recorded participation by college and gender using consistent percentage scales and tooltips containing aggregate counts.</li>
+<li>Distinguished student-semester service-tier participations from counts of unique students when measuring frequency and overlap.</li>
+<li>Built two linked dashboards: <strong>Who Is CFJ Reaching?</strong> and <strong>How Are Students Engaging in Service?</strong>, with KPI summaries, bar charts, a cross-tabulation, and navigation between views.</li>
+<li>Prepared an aggregate-only public workbook with desktop and phone layouts, extracted data sources, and explanatory limitations.</li>
+</ul>
+<h2>Selected Findings</h2>
+<ul class="tight">
+<li><strong>29.4%</strong> of the cohort had recorded CFJ participation; 988 students had no recorded participation.</li>
+<li>Williams College of Business had the lowest recorded reach among the three displayed colleges (<strong>19.3%</strong>), compared with 33.7% in Arts &amp; Sciences and 30.8% in Professional Sciences.</li>
+<li>Recorded reach was 41.2% among female students versus 17.1% among male students.</li>
+<li>Tier 2 had the highest number of recorded student-semester service participations (<strong>404</strong>), compared with 268 for Tier 1 and 74 for Tier 3.</li>
+<li><strong>128 students</strong> had recorded Tier 2 or Tier 3 participation without recorded Tier 1 participation.</li>
+</ul>
+<h2>Recommendations</h2>
+<p>Consider targeted outreach and partnerships with Williams College of Business and initiatives designed to reach male students. Evaluate whether the service-tier framework reflects how students actually engage, and track future participation to assess outreach effectiveness. These are proposed opportunities informed by descriptive findings, not demonstrated intervention outcomes.</p>
+<div class="actions"><a class="btn primary" style="background:var(--navy);color:white;border-color:var(--navy)" href="https://public.tableau.com/views/CFJ_Engagement_Portfolio/CFJStudentReach" target="_blank" rel="noopener">Explore Interactive Tableau Dashboards</a></div>
+<div class="notice"><strong>Interpretation notes:</strong> Results describe recorded activity for one entering cohort, not all Xavier students or current campus engagement. No recorded participation does not necessarily mean no engagement. Service frequency and overlap are restricted to recorded service-tier activity; tier totals represent student-semester participations, not unique students. Tier overlap does not establish chronological progression or causality.</div>
+</div></section></main>
+<footer><div class="wrap"><a href="index.html">Portfolio</a> &nbsp;|&nbsp; <a href="Tommy_Aug_Resume_2026_Final.pdf">Resume</a> &nbsp;|&nbsp; <a href="https://public.tableau.com/app/profile/tommyaug">Tableau Public</a></div></footer>
+</body>
+</html>
